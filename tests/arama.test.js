@@ -52,6 +52,21 @@ test('ara: boş sorgu tarihe göre sıralar, kategori süzer', () => {
   assert.equal(ara(k, 'yağ', 'ev').length, 0);
 });
 
+test('ara: yağ, yakıtı öne geçirmez', () => {
+  const y = k.concat([{ id: '5', baslik: 'Yakıt kartı', not: 'Opet kart şifresi kasada', kategori: 'arac', tarih: '2026-12-01', km: null, sesYazi: '' }]);
+  assert.equal(ara(y, 'yağ')[0].id, '1');
+  assert.ok(!ara(y, 'yağ').some(x => x.id === '5'));
+  assert.equal(ara(y, 'yakıt')[0].id, '5');
+});
+
+test('ara: sadece gereksiz kelime boş sorgu sayılır', () => {
+  assert.equal(kelimeler('neydi').length, 0);
+});
+
+test('ara: 5W30 yazımı 5W-30 ile eşleşir', () => {
+  assert.equal(ara(k, '5w30')[0].id, '1');
+});
+
 test('ara: bulunamayan', () => {
   assert.equal(ara(k, 'pasaport').length, 0);
 });

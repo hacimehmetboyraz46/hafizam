@@ -72,14 +72,40 @@ const assert = require('assert/strict');
     await p.waitForTimeout(300);
     assert.equal(await p.textContent('.kart h3'), 'Lastik basıncı');
 
+    // 5b. Kaydedilmemiş iş uyarısı (Vazgeç ve telefonun geri tuşu)
+    await p.click('#ekleBtn');
+    await p.fill('#fBaslik', 'Yarım kayıt');
+    await p.click('#kayitForm [data-kapat]');
+    await p.waitForSelector('#onay');
+    await p.click('#onayHayir');
+    assert.ok(await p.$('#kayitForm'));
+    await p.goBack();
+    await p.waitForSelector('#onay');
+    await p.click('#onayEvet');
+    await p.waitForSelector('#kayitForm', { state: 'detached' });
+    assert.ok(await p.$('#araGirdi'));
+    // Değişiklik yoksa sormadan kapanır
+    await p.click('#ekleBtn');
+    await p.click('#kayitForm [data-kapat]');
+    await p.waitForSelector('#kayitForm', { state: 'detached' });
+    assert.equal(await p.$('#onay'), null);
+
+    // 5c. Sadece "neydi" demek boş arama sayılır
+    await p.fill('#araGirdi', 'neydi');
+    await p.waitForTimeout(300);
+    assert.equal(await p.textContent('.bilgi'), 'Son kayıtlar');
+
     // 6. Silme
+    await p.fill('#araGirdi', 'lastik basıncı');
+    await p.waitForTimeout(300);
+    assert.equal(await p.textContent('.kart h3'), 'Lastik basıncı');
     await p.click('.kart');
     await p.click('.detay [data-sil]');
     await p.click('#onayEvet');
     await p.waitForTimeout(400);
     await p.fill('#araGirdi', 'basınç');
     await p.waitForTimeout(300);
-    assert.equal(await p.$$eval('.kart', k => k.length), 0);
+    const kalan = await p.$$eval('.kart h3', k => k.map(x => x.textContent)); assert.deepEqual(kalan, [], w + ' ' + kalan);
 
     // 7. Taşma yok, alt menü son kartı örtmüyor
     await p.fill('#araGirdi', '');
@@ -96,9 +122,19 @@ const assert = require('assert/strict');
       });
       assert.ok(ortu <= 0, `${ekran} ${w}px alt menü son öğeyi örtüyor: ${ortu}`);
     }
+    // 8. Konuşma tanıma yoksa mikrofon düğmesi takılı kalmaz
+    const p2 = await b.newPage({ viewport: { width: w, height: h } });
+    await p2.addInitScript(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; });
+    await p2.goto(dosya);
+    await p2.waitForSelector('.kart');
+    await p2.click('#sesAraBtn');
+    assert.equal(await p2.$eval('#sesAraBtn', e => e.classList.contains('dinliyor')), false);
+    assert.match(await p2.textContent('#toast'), /Chrome/);
+    await p2.close();
+
     assert.deepEqual(konsol, []);
     console.log(`geçti ${w}x${h}`);
     await p.close();
   }
   await b.close();
-})().catch(e => { console.error('BAŞARISIZ:', e.message); process.exit(1); });
+})().catch(e => { console.error('BAŞARISIZ:', e.message, (e.stack||'').split('\n').find(l=>l.includes('ui.spec'))); process.exit(1); });

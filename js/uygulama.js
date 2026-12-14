@@ -108,10 +108,11 @@
 
   function sonucHtml() {
     if (!durum.yuklendi) return '<p class="bilgi">Kayıtlar yükleniyor…</p>';
+    if (durum.hata) return '<p class="bilgi"></p><div class="bos"><strong>Kayıtlar açılamadı</strong>' + kac(durum.hata) + ' Kayıtlarınız silinmedi; sayfayı yenileyip tekrar deneyin.</div>';
     if (!durum.kayitlar.length) return '<p class="bilgi"></p><div class="bos"><strong>Henüz kayıt yok</strong>Alttaki + düğmesiyle ilk kaydınızı ekleyin: yağ kodu, lastik ölçüsü, garanti belgesi…</div>';
     var liste = Arama.ara(durum.kayitlar, durum.sorgu, durum.kategori);
     var baslik;
-    if (durum.sorgu.trim()) baslik = liste.length ? liste.length + ' sonuç bulundu' : '';
+    if (Arama.kelimeler(durum.sorgu).length) baslik = liste.length ? liste.length + ' sonuç bulundu' : '';
     else { baslik = durum.kategori ? KAT_AD[durum.kategori] + ' · ' + liste.length + ' kayıt' : 'Son kayıtlar'; liste = durum.kategori ? liste : liste.slice(0, 12); }
     if (!liste.length) return '<p class="bilgi">Sonuç yok</p><div class="bos"><strong>Bulunamadı</strong>"' + kac(durum.sorgu) + '" ile eşleşen kayıt yok. Başka bir kelimeyle deneyin' + (durum.kategori ? ' ya da "Tümü"ne geçin' : '') + '.</div>';
     return '<p class="bilgi">' + kac(baslik) + '</p><div class="liste">' + liste.map(kart).join('') + '</div>';
@@ -141,10 +142,12 @@
     m.onclick = function () {
       if (dinlemeDur) { dinlemeDur(); return; }
       m.classList.add('dinliyor'); g.placeholder = 'Dinliyorum…';
+      function sifirla() { dinlemeDur = null; m.classList.remove('dinliyor'); g.placeholder = 'Örn: aracımın yağı'; }
       dinlemeDur = Medya.dinle(function (metin, bitti) {
         if (metin) { g.value = metin; durum.sorgu = metin; sonuclariCiz(); }
-        if (bitti) { dinlemeDur = null; m.classList.remove('dinliyor'); g.placeholder = 'Örn: aracımın yağı'; }
+        if (bitti) sifirla();
       }, function (h) { toast(h); });
+      if (!dinlemeDur) sifirla();
     };
   }
 
@@ -210,31 +213,49 @@
   }
 
   /* ---------- Katmanlar (geri tuşu ile kapanır) ---------- */
-  var katmanlar = [];
-  function katmanAc(el, kapaninca) {
+  var katmanlar = [], yutulacak = 0;
+  // kirli(): kapatınca kaybolacak iş varsa true döner
+  function katmanAc(el, kapaninca, kirli) {
     $('#katmanlar').appendChild(el);
-    katmanlar.push({ el: el, kapaninca: kapaninca });
+    katmanlar.push({ el: el, kapaninca: kapaninca, kirli: kirli });
     document.body.style.overflow = 'hidden';
     try { history.pushState({ hafizam: katmanlar.length }, ''); } catch (e) {}
   }
-  function enUstuKapat() {
-    var k = katmanlar.pop(); if (!k) return;
-    if (k.kapaninca) k.kapaninca();
-    k.el.remove();
+  function kaldir(item) {
+    var i = katmanlar.indexOf(item); if (i < 0) return;
+    katmanlar.splice(i, 1);
+    if (item.kapaninca) item.kapaninca();
+    item.el.remove();
     if (!katmanlar.length) document.body.style.overflow = '';
   }
-  var yutulacak = 0;
-  function katmanKapat() {
-    if (!katmanlar.length) return;
-    enUstuKapat();
+  function kaybolacakMi(item, devam) {
+    if (item.kirli && item.kirli()) {
+      onayIste('Kaydetmeden çıkılsın mı?', 'Yazdıklarınız, eklediğiniz fotoğraf ve ses kayıtları silinecek.', 'Kaydetmeden çık', devam);
+      return true;
+    }
+    return false;
+  }
+  // el verilmezse en üstteki; zorla: uyarı sormadan
+  function katmanKapat(el, zorla) {
+    var item = el && el.nodeType ? katmanlar.filter(function (k) { return k.el === el; })[0] : katmanlar[katmanlar.length - 1];
+    if (!item) return;
+    if (!zorla && kaybolacakMi(item, function () { katmanKapat(item.el, true); })) return;
+    var ustte = item === katmanlar[katmanlar.length - 1];
+    kaldir(item);
     var gecmis = false;
     try { gecmis = history.state && history.state.hafizam; } catch (e) {}
-    if (gecmis) { yutulacak++; history.back(); }
+    if (ustte && gecmis) { yutulacak++; history.back(); }
   }
-  function katmanlariKapat() { while (katmanlar.length) enUstuKapat(); }
+  function katmanlariKapat() { while (katmanlar.length) kaldir(katmanlar[katmanlar.length - 1]); }
   window.addEventListener('popstate', function () {
     if (yutulacak) { yutulacak--; return; }
-    if (katmanlar.length) enUstuKapat();
+    var ust = katmanlar[katmanlar.length - 1]; if (!ust) return;
+    if (ust.kirli && ust.kirli()) {
+      try { history.pushState({ hafizam: katmanlar.length }, ''); } catch (e) {}
+      kaybolacakMi(ust, function () { katmanKapat(ust.el, true); });
+      return;
+    }
+    kaldir(ust);
   });
 
   function onayIste(baslik, metin, evet, tamam) {
@@ -254,14 +275,14 @@
     if (!k) return;
     var el = document.createElement('section'); el.className = 'katman detay';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', k.baslik || 'Kayıt');
-    var urller = [];
+    var urller = {};
     acikDetay = { id: id, el: el, ciz: function () { detayCiz(el, id, urller); } };
-    katmanAc(el, function () { urller.forEach(URL.revokeObjectURL); acikDetay = null; });
+    katmanAc(el, function () { Object.keys(urller).forEach(function (k) { URL.revokeObjectURL(urller[k]); }); acikDetay = null; });
     detayCiz(el, id, urller);
   }
   function acikDetayiYenile() {
     if (!acikDetay) return;
-    if (!durum.kayitlar.some(function (x) { return x.id === acikDetay.id; })) { katmanKapat(); return; }
+    if (!durum.kayitlar.some(function (x) { return x.id === acikDetay.id; })) { katmanKapat(acikDetay.el, true); return; }
     acikDetay.ciz();
   }
 
@@ -278,24 +299,29 @@
       (s.length ? '<div class="sesler">' + s.map(function (x, i) { return '<button class="ekses" data-ses="' + kac(x.id) + '" style="border:0;text-align:left;min-height:52px">' + I.oynat + '<span>Sesli not ' + (s.length > 1 ? (i + 1) + ' ' : '') + '· ' + sureYaz(x.sure) + '</span><b style="color:#8fd3ff;font-size:14px;padding-right:8px">Dinle</b></button>'; }).join('') + '</div>' : '') +
       (k.sesYazi ? '<div class="kutu"><div class="ust-yazi">Sesli notun yazısı</div>' + kac(k.sesYazi) + '</div>' : '') +
       '<button class="dugme d-cizgi d-tam" data-sil style="color:#ff8fb0;border-color:#5a3350">Bu kaydı sil</button></div>';
-    $('[data-geri]', el).onclick = katmanKapat;
+    $('[data-geri]', el).onclick = function () { katmanKapat(el); };
     $('[data-duzenle]', el).onclick = function () { formAc(k); };
     $('[data-sil]', el).onclick = function () {
       onayIste('Kayıt silinsin mi?', '"' + (k.baslik || 'Başlıksız') + '" fotoğraf ve sesleriyle birlikte silinecek. Bu geri alınamaz.', 'Sil', function () {
         Veri.kayitSil(k.id).then(function () { toast('Kayıt silindi'); }).catch(function (e) { toast(Veri.hataMetni(e)); });
-        katmanKapat();
+        katmanKapat(el, true);
       });
     };
     Array.prototype.forEach.call(el.querySelectorAll('[data-foto]'), function (img) {
-      Veri.dosyaGetir(img.dataset.foto).then(function (b) {
-        var u = URL.createObjectURL(b); urller.push(u); img.src = u;
+      var fid = img.dataset.foto;
+      if (urller[fid]) { img.src = urller[fid]; return; }
+      Veri.dosyaGetir(fid).then(function (b) {
+        if (!urller[fid]) urller[fid] = URL.createObjectURL(b);
+        img.src = urller[fid];
       }).catch(function () {});
     });
     Array.prototype.forEach.call(el.querySelectorAll('[data-ses]'), function (b) {
       b.onclick = function () {
         b.querySelector('b').textContent = 'Yükleniyor…';
         Veri.dosyaGetir(b.dataset.ses).then(function (blob) {
-          var u = URL.createObjectURL(blob); urller.push(u);
+          var sid = b.dataset.ses;
+          if (!urller[sid]) urller[sid] = URL.createObjectURL(blob);
+          var u = urller[sid];
           var a = document.createElement('audio'); a.controls = true; a.src = u;
           b.replaceWith(a);
           var p = a.play(); if (p && p.catch) p.catch(function () {});
@@ -307,7 +333,8 @@
   /* ---------- Kayıt formu ---------- */
   function formAc(eski) {
     var k = eski ? JSON.parse(JSON.stringify(eski)) : { baslik: '', not: '', kategori: durum.kategori || 'arac', tarih: bugun(), km: null, sesYazi: '', fotolar: [], sesler: [] };
-    var yeniFoto = [], yeniSes = [], silinecek = [], kaydedici = null, sayacZaman = null, dikteDur = null, kaydediliyor = false;
+    var yeniFoto = [], yeniSes = [], silinecek = [], kaydedici = null, sayacZaman = null, dikteDur = null, kaydediliyor = false, isleniyor = 0;
+    var ilk = JSON.stringify([k.baslik, k.not, k.kategori, k.tarih, k.km]);
     var el = document.createElement('section'); el.className = 'katman';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', eski ? 'Kaydı düzenle' : 'Yeni kayıt');
     el.innerHTML = '<div class="ic"><div class="kbaslik"><button class="ikondugme" data-kapat aria-label="Kapat">' + I.x + '</button><h2>' + (eski ? 'Kaydı düzenle' : 'Yeni kayıt') + '</h2></div>' +
@@ -327,8 +354,14 @@
       '</form></div>';
 
     function kapat() { if (kaydedici) kaydedici.iptal(); if (dikteDur) dikteDur(); clearTimeout(sayacZaman); }
-    katmanAc(el, kapat);
-    Array.prototype.forEach.call(el.querySelectorAll('[data-kapat]'), function (b) { b.onclick = katmanKapat; });
+    function kirli() {
+      if (kaydediliyor) return false;
+      if (yeniFoto.length || yeniSes.length || silinecek.length || kaydedici || isleniyor) return true;
+      var km = $('#fKm', el).value.replace(/[^\d]/g, '');
+      return JSON.stringify([$('#fBaslik', el).value.trim(), $('#fNot', el).value.trim(), k.kategori, $('#fTarih', el).value || k.tarih, k.kategori === 'arac' && km ? Number(km) : (k.kategori === 'arac' ? null : k.km)]) !== ilk;
+    }
+    katmanAc(el, kapat, kirli);
+    Array.prototype.forEach.call(el.querySelectorAll('[data-kapat]'), function (b) { b.onclick = function () { katmanKapat(el); }; });
 
     function kmGoster() { $('#kmAlan', el).style.visibility = k.kategori === 'arac' ? 'visible' : 'hidden'; }
     kmGoster();
@@ -358,11 +391,12 @@
       var dosyalar = Array.prototype.slice.call(e.target.files || []);
       e.target.value = '';
       if (!dosyalar.length) return;
-      toast('Fotoğraf hazırlanıyor…');
-      Promise.all(dosyalar.map(function (d) {
-        return Promise.all([Medya.fotoKucult(d), Medya.kucukResim(d)]).then(function (r) { yeniFoto.push({ blob: r[0], kucuk: r[1] }); })
-          .catch(function () { toast('Bir fotoğraf açılamadı'); });
-      })).then(function () { ekleriCiz(); $('#toast').hidden = true; });
+      isleniyor++;
+      toast(dosyalar.length > 1 ? dosyalar.length + ' fotoğraf hazırlanıyor…' : 'Fotoğraf hazırlanıyor…');
+      Medya.fotolariHazirla(dosyalar, function (r) {
+        if (r) yeniFoto.push(r); else toast('Bir fotoğraf açılamadı');
+        ekleriCiz();
+      }).then(function () { isleniyor--; if (!isleniyor) $('#toast').hidden = true; });
     };
 
     var dikteBtn = $('#fDikte', el), notAlan = $('#fNot', el);
@@ -371,9 +405,10 @@
       var once = notAlan.value.trim();
       dikteBtn.classList.add('dinliyor');
       dikteDur = Medya.dinle(function (m, bitti) {
-        notAlan.value = (once ? once + ' ' : '') + m;
+        if (m) notAlan.value = (once ? once + ' ' : '') + m;
         if (bitti) { dikteDur = null; dikteBtn.classList.remove('dinliyor'); }
       }, function (h) { toast(h); });
+      if (!dikteDur) dikteBtn.classList.remove('dinliyor');
     };
 
     var sesBtn = $('#sesBtn', el), kAlan = $('#kayitAlan', el);
@@ -397,44 +432,45 @@
           '<div class="sure">0:00</div><div class="canli">Konuşun, söyledikleriniz yazıya da çevriliyor…</div></div>';
         sesBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Kaydı bitir';
         (function say() { var e = $('.sure', kAlan); if (e && kaydedici) { e.textContent = sureYaz(kaydedici.sure()); sayacZaman = setTimeout(say, 500); } })();
-      }).catch(function (e) { kaydedici = null; toast(e.message || 'Ses kaydı başlatılamadı'); });
+      }).catch(function (e) {
+        kaydedici = null; kAlan.innerHTML = ''; sesBtn.innerHTML = I.mik + 'Ses kaydet';
+        if (e.message !== 'iptal') toast(e.message || 'Ses kaydı başlatılamadı');
+      });
     };
 
     $('#kayitForm', el).onsubmit = function (e) {
       e.preventDefault();
       if (kaydediliyor) return;
       if (kaydedici) { toast('Önce ses kaydını bitirin'); return; }
-      k.baslik = $('#fBaslik', el).value.trim();
-      k.not = notAlan.value.trim();
-      k.tarih = $('#fTarih', el).value || bugun();
+      if (isleniyor) { toast('Fotoğraflar hazırlanıyor, biraz bekleyin'); return; }
+      // k değiştirilmez: hata olursa tekrar Kaydet'e basmak kopya oluşturmaz
+      var x = JSON.parse(JSON.stringify(k));
+      x.baslik = $('#fBaslik', el).value.trim();
+      x.not = notAlan.value.trim();
+      x.tarih = $('#fTarih', el).value || bugun();
       var km = $('#fKm', el).value.replace(/[^\d]/g, '');
-      k.km = k.kategori === 'arac' && km ? Number(km) : null;
-      var yazilar = yeniSes.map(function (s) { return s.yazi; }).filter(Boolean);
-      if (yazilar.length) k.sesYazi = [k.sesYazi].concat(yazilar).filter(Boolean).join(' ');
-      if (!k.sesler.length && !yeniSes.length && !eski) k.sesYazi = k.sesYazi || '';
-      if (!k.baslik) {
-        var kaynak = k.not || k.sesYazi;
-        if (!kaynak && !k.fotolar.length && !yeniFoto.length && !k.sesler.length && !yeniSes.length) { toast('Bir başlık ya da not yazın'); $('#fBaslik', el).focus(); return; }
-        k.baslik = kaynak ? kaynak.split(/\s+/).slice(0, 6).join(' ') : (KAT_AD[k.kategori] + ' kaydı');
+      x.km = x.kategori === 'arac' && km ? Number(km) : null;
+      x.sesYazi = [k.sesYazi].concat(yeniSes.map(function (s) { return s.yazi; })).filter(Boolean).join(' ');
+      if (!x.baslik) {
+        var kaynak = x.not || x.sesYazi;
+        if (!kaynak && !x.fotolar.length && !yeniFoto.length && !x.sesler.length && !yeniSes.length) { toast('Bir başlık ya da not yazın'); $('#fBaslik', el).focus(); return; }
+        x.baslik = kaynak ? kaynak.split(/\s+/).slice(0, 6).join(' ') : (KAT_AD[x.kategori] + ' kaydı');
       }
+      var dosyalar = [];
+      yeniFoto.forEach(function (f) { var id = f.id || (f.id = Veri.yeniDosyaId()); dosyalar.push({ id: id, tur: 'foto', blob: f.blob }); x.fotolar.push({ id: id, kucuk: f.kucuk }); });
+      yeniSes.forEach(function (s) { var id = s.id || (s.id = Veri.yeniDosyaId()); dosyalar.push({ id: id, tur: 'ses', blob: s.blob }); x.sesler.push({ id: id, sure: s.sure }); });
       kaydediliyor = true;
       var btn = $('#kaydetBtn', el); btn.disabled = true; btn.textContent = 'Kaydediliyor…';
-      Promise.all(yeniFoto.map(function (f) { return Veri.dosyaKaydet('foto', f.blob).then(function (id) { return { id: id, kucuk: f.kucuk }; }); }))
-        .then(function (fl) {
-          k.fotolar = k.fotolar.concat(fl);
-          return Promise.all(yeniSes.map(function (s) { return Veri.dosyaKaydet('ses', s.blob).then(function (id) { return { id: id, sure: s.sure }; }); }));
-        })
-        .then(function (sl) { k.sesler = k.sesler.concat(sl); return Veri.kayitKaydet(k); })
-        .then(function () {
-          silinecek.forEach(function (id) { Veri.dosyaSil(id); });
-          yeniFoto = []; yeniSes = [];
-          toast(eski ? 'Değişiklikler kaydedildi' : 'Kaydedildi');
-          katmanKapat();
-        })
-        .catch(function (err) {
-          kaydediliyor = false; btn.disabled = false; btn.textContent = 'Kaydet';
-          toast(Veri.hataMetni(err));
-        });
+      Veri.kaydet(x, dosyalar).then(function (r) {
+        silinecek.forEach(function (id) { Veri.dosyaSil(id); });
+        var cevrimdisi = navigator.onLine === false;
+        toast((eski ? 'Değişiklikler kaydedildi' : 'Kaydedildi') + (cevrimdisi ? '. İnternet gelince eşitlenecek.' : ''));
+        r.sunucu.catch(function (err) { toast(Veri.hataMetni(err)); });
+        katmanKapat(el, true);
+      }).catch(function (err) {
+        kaydediliyor = false; btn.disabled = false; btn.textContent = 'Kaydet';
+        toast(Veri.hataMetni(err));
+      });
     };
     setTimeout(function () { if (!eski) $('#fBaslik', el).focus(); }, 60);
   }
@@ -450,13 +486,13 @@
       durum.kayitlar = []; return;
     }
     $('#giris').hidden = true; $('#uyg').hidden = false; $('#altMenu').hidden = false;
-    durum.yuklendi = false;
+    durum.yuklendi = false; durum.hata = '';
     ciz();
     aboneSon = Veri.kayitlariDinle(function (liste) {
       durum.kayitlar = liste; durum.yuklendi = true;
       if (durum.ekran === 'ara') sonuclariCiz(); else ciz();
       acikDetayiYenile();
-    }, function (e) { durum.yuklendi = true; ciz(); toast(Veri.hataMetni(e)); });
+    }, function (e) { durum.yuklendi = true; durum.hata = Veri.hataMetni(e); ciz(); });
   });
 
 })();

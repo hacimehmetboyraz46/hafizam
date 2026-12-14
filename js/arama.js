@@ -23,7 +23,7 @@
     'lar', 'ler', 'nin', 'nun', 'nda', 'nde', 'dan', 'den', 'tan', 'ten',
     'da', 'de', 'ta', 'te', 'in', 'un', 'im', 'um', 'si', 'su', 'yi', 'yu', 'ya', 'ye', 'la', 'le',
     'i', 'u', 'a', 'e'];
-  var YUMUSAMA = { g: 'k', b: 'p', d: 't' };
+  var YUMUSAMA = { k: 'g', b: 'p', d: 't' }; // lastik/lastiği → lastig; yağ ile yakıt karışmaz
 
   function katla(s) {
     s = String(s == null ? '' : s).toLocaleLowerCase('tr');
@@ -61,15 +61,27 @@
     return out;
   }
 
+  // Belge için: kelimeler + rakamlı bitişik parçaların birleşimi (5W-30 → 5w30)
+  function dizinKelimeleri(metin) {
+    var out = kelimeler(metin), ham = katla(metin).split(' ');
+    for (var i = 0; i + 1 < ham.length; i++) {
+      if (/[0-9]/.test(ham[i] + ham[i + 1])) {
+        var j = ham[i] + ham[i + 1];
+        if (out.indexOf(j) < 0) out.push(j);
+      }
+    }
+    return out;
+  }
+
   function eslesir(q, d) {
     return q === d || (q.length >= 3 && d.indexOf(q) === 0);
   }
 
   function dizin(k) {
     return [
-      { w: 3, k: kelimeler(k.baslik) },
+      { w: 3, k: dizinKelimeleri(k.baslik) },
       { w: 2, k: kelimeler(KAT_AD[k.kategori] || '') },
-      { w: 1, k: kelimeler([k.not, k.sesYazi, k.km != null ? k.km : ''].join(' ')) }
+      { w: 1, k: dizinKelimeleri([k.not, k.sesYazi, k.km != null ? k.km : ''].join(' ')) }
     ];
   }
 

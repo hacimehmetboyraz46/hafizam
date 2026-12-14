@@ -44,17 +44,18 @@
     girisYap: function () { return bekle(); },
     cikisYap: function () { return bekle(); },
     kayitlariDinle: function (cb) { dinleyici = cb; setTimeout(yay, 80); return function () { dinleyici = null; }; },
-    kayitKaydet: function (k) {
+    yeniDosyaId: function () { return 'd' + (sayac++); },
+    kaydet: function (k, yeniDosyalar) {
+      (yeniDosyalar || []).forEach(function (d) { DOSYA[d.id] = { tur: d.tur, blob: d.blob }; });
       var x = JSON.parse(JSON.stringify(k));
       x.guncelleme = Date.now();
       if (!x.olusturma) x.olusturma = x.guncelleme;
       if (!x.id) { x.id = 'y' + (sayac++); KAYIT.push(x); }
       else KAYIT = KAYIT.map(function (o) { return o.id === x.id ? x : o; });
       yay();
-      return bekle(x.id);
+      return bekle({ id: x.id, sunucu: bekle() });
     },
     kayitSil: function (id) { KAYIT = KAYIT.filter(function (o) { return o.id !== id; }); yay(); return bekle(); },
-    dosyaKaydet: function (tur, blob) { var id = 'd' + (sayac++); DOSYA[id] = { tur: tur, blob: blob }; return bekle(id); },
     dosyaGetir: function (id) { return DOSYA[id] ? bekle(DOSYA[id].blob) : Promise.reject(new Error('Dosya bulunamadı')); },
     dosyaSil: function (id) { delete DOSYA[id]; return bekle(); }
   };

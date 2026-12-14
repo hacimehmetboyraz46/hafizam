@@ -34,6 +34,7 @@
       });
     },
     girisYap: function () {
+      if (!auth) return Promise.reject({ code: 'auth/network-request-failed' });
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
       return auth.signInWithPopup(p).catch(function (e) {
@@ -48,13 +49,26 @@
         cb(snap.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }));
       }, function (e) { if (hata) hata(e); });
     },
-    kayitKaydet: function (k) {
+    yeniDosyaId: function () { return dosyalar().doc().id; },
+    // Dosyaları ve kaydı yazar. Yazılar telefonda hemen sıraya alınır (internet yoksa sonra gider);
+    // dönen söz sıraya alınınca çözülür, .sunucu ise sunucu onaylayınca.
+    kaydet: function (k, yeniDosyalar) {
       var x = JSON.parse(JSON.stringify(k));
-      var id = x.id; delete x.id;
+      var id = x.id || kayitlar().doc().id; delete x.id;
       x.guncelleme = Date.now();
       if (!x.olusturma) x.olusturma = x.guncelleme;
-      if (id) return kayitlar().doc(id).set(x).then(function () { return id; });
-      return kayitlar().add(x).then(function (r) { return r.id; });
+      return Promise.all((yeniDosyalar || []).map(function (d) {
+        return d.blob.arrayBuffer().then(function (buf) { return { d: d, buf: buf }; });
+      })).then(function (hazir) {
+        var yazilar = hazir.map(function (h) {
+          return dosyalar().doc(h.d.id).set({
+            tur: h.d.tur, mime: h.d.blob.type || '', boyut: h.d.blob.size, olusturma: Date.now(),
+            veri: firebase.firestore.Blob.fromUint8Array(new Uint8Array(h.buf))
+          });
+        });
+        yazilar.push(kayitlar().doc(id).set(x));
+        return { id: id, sunucu: Promise.all(yazilar) };
+      });
     },
     kayitSil: function (id) {
       return kayitlar().doc(id).get().then(function (d) {
@@ -62,14 +76,6 @@
         var ids = (x.fotolar || []).concat(x.sesler || []).map(function (f) { return f.id; });
         return Promise.all(ids.map(Veri.dosyaSil));
       }).then(function () { return kayitlar().doc(id).delete(); });
-    },
-    dosyaKaydet: function (tur, blob) {
-      return blob.arrayBuffer().then(function (buf) {
-        return dosyalar().add({
-          tur: tur, mime: blob.type || '', boyut: blob.size, olusturma: Date.now(),
-          veri: firebase.firestore.Blob.fromUint8Array(new Uint8Array(buf))
-        });
-      }).then(function (r) { return r.id; });
     },
     dosyaGetir: function (id) {
       return dosyalar().doc(id).get().then(function (d) {
