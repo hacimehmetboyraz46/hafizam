@@ -7,7 +7,19 @@
 <meta name="description" content="Aklınızda tutmanız gerekenleri fotoğraf ve ses kaydıyla saklayın, sesle arayıp anında bulun.">
 <meta name="theme-color" content="#0a2540">
 <script>
-(function(){try{var w=screen.width,i=innerWidth;if(matchMedia('(pointer:coarse)').matches&&w<700&&i>w*1.4){document.documentElement.style.zoom=(i/w).toFixed(3);window.__masaustu=1}}catch(e){}})();
+(function(){
+/* Chrome "masaüstü sitesi" modunda sayfa geniş açılır; ekrana göre büyüt.
+   İlk açılışta genişlik geç bildirildiği için yüklenince ve boyut değişince tekrar bakılır. */
+var d=document.documentElement;
+function ayarla(){try{var w=screen.width,i=innerWidth;
+if(matchMedia('(pointer:coarse)').matches&&w&&w<700&&i>w*1.4){var z=(i/w).toFixed(3);if(d.style.zoom!==z)d.style.zoom=z}
+else if(d.style.zoom)d.style.zoom=''}catch(e){}}
+ayarla();
+['DOMContentLoaded','load','pageshow'].forEach(function(o){addEventListener(o,ayarla)});
+addEventListener('resize',ayarla);
+if(window.visualViewport)visualViewport.addEventListener('resize',ayarla);
+[50,250,800,2000].forEach(function(t){setTimeout(ayarla,t)});
+})();
 </script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
