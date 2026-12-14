@@ -34,7 +34,7 @@
     { id: 'k5', baslik: 'Su sayacı abone no', not: 'Abone numarası 4471 2093. Sayaç merdiven altında.', kategori: 'ev', tarih: '2025-08-14', km: null, sesYazi: '', fotolar: [], sesler: [], olusturma: t - 3e10, guncelleme: t - 3e10 },
     { id: 'k6', baslik: 'Gözlük numarası', not: 'Sağ -1,25  Sol -1,50. Astigmat sol 0,50.', kategori: 'saglik', tarih: '2026-05-22', km: null, sesYazi: '', fotolar: [], sesler: [], olusturma: t - 2e10, guncelleme: t - 2e10 }
   ];
-  var dinleyici = null, sayac = 100;
+  var dinleyici = null, sayac = 100, KATLAR = null, katDinleyici = null;
   function yay() { if (dinleyici) dinleyici(KAYIT.map(function (k) { return JSON.parse(JSON.stringify(k)); })); }
   function bekle(x) { return new Promise(function (r) { setTimeout(function () { r(x); }, 120); }); }
 
@@ -45,6 +45,8 @@
     girisYap: function () { return bekle(); },
     cikisYap: function () { return bekle(); },
     kayitlariDinle: function (cb) { dinleyici = cb; setTimeout(yay, 80); return function () { dinleyici = null; }; },
+    kategorileriDinle: function (cb) { katDinleyici = cb; setTimeout(function () { cb(KATLAR); }, 60); return function () { katDinleyici = null; }; },
+    kategorileriKaydet: function (liste) { KATLAR = JSON.parse(JSON.stringify(liste)); if (katDinleyici) katDinleyici(KATLAR); return bekle(); },
     yeniDosyaId: function () { return 'd' + (sayac++); },
     kaydet: function (k, yeniDosyalar) {
       (yeniDosyalar || []).forEach(function (d) { DOSYA[d.id] = { tur: d.tur, blob: d.blob }; });

@@ -114,7 +114,13 @@
     return sonuc.map(function (s) { return s.k; });
   }
 
-  var api = { KATEGORILER: KATEGORILER, katla: katla, kok: kok, kelimeler: kelimeler, ara: ara };
+  // Kullanıcının kendi kategori adları aramada da kullanılsın
+  function kategorileriAyarla(liste) {
+    Object.keys(KAT_AD).forEach(function (k) { delete KAT_AD[k]; });
+    (liste || KATEGORILER).forEach(function (c) { KAT_AD[c.id] = c.ad; });
+  }
+
+  var api = { KATEGORILER: KATEGORILER, kategorileriAyarla: kategorileriAyarla, katla: katla, kok: kok, kelimeler: kelimeler, ara: ara };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.Arama = api;
 })();

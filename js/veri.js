@@ -49,6 +49,16 @@
         cb(snap.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }));
       }, function (e) { if (hata) hata(e); });
     },
+    // Kategori listesi: hafiza/{uid}/ayarlar/kategoriler { liste: [{id, ad}] }; yoksa cb(null)
+    kategorileriDinle: function (cb) {
+      return kok().collection('ayarlar').doc('kategoriler').onSnapshot(function (d) {
+        var x = d.exists ? d.data() : null;
+        cb(x && Array.isArray(x.liste) ? x.liste : null);
+      }, function () { cb(null); });
+    },
+    kategorileriKaydet: function (liste) {
+      return kok().collection('ayarlar').doc('kategoriler').set({ liste: liste, guncelleme: Date.now() });
+    },
     yeniDosyaId: function () { return dosyalar().doc().id; },
     // Dosyaları ve kaydı yazar. Yazılar telefonda hemen sıraya alınır (internet yoksa sonra gider);
     // dönen söz sıraya alınınca çözülür, .sunucu ise sunucu onaylayınca.
