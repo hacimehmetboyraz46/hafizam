@@ -137,6 +137,23 @@ textarea.girdi{min-height:120px;resize:vertical;line-height:1.5}
 #onay p{margin:0 0 var(--s3);color:var(--soluk)}
 #toast{position:fixed;left:50%;bottom:calc(var(--alt) + var(--s2));transform:translateX(-50%);z-index:60;background:#fff;color:var(--zemin);padding:12px 18px;border-radius:14px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 8px 24px #0008;text-align:center}
 .yukleniyor{display:grid;place-items:center;min-height:60dvh;color:var(--soluk)}
+/* Takvim */
+.takvim{background:var(--kart);border-radius:var(--r);padding:var(--s2);display:grid;gap:var(--s1)}
+.tk-ust{display:flex;align-items:center;justify-content:space-between;gap:var(--s1)}
+.tk-ust b{font-size:21px;font-weight:600}
+.tk-ust .ikondugme{background:var(--zemin)}
+.tk-izgara{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tk-bas span{text-align:center;font-size:14px;color:var(--gok);padding:4px 0}
+.tk-gun{min-height:52px;border:0;border-radius:14px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:18px;padding:0}
+.tk-gun.bugun{box-shadow:inset 0 0 0 2px var(--gok)}
+.tk-gun[aria-pressed=true]{background:var(--gok);color:var(--zemin);font-weight:700}
+.tk-isaret{display:flex;gap:3px;height:7px}
+.nokta,.zilnokta{width:7px;height:7px;border-radius:50%;background:var(--gok)}
+.zilnokta{background:var(--pembe)}
+.tk-gun[aria-pressed=true] .nokta{background:var(--zemin)}
+.tk-bugun{min-height:44px;font-size:15px}
+.tk-alt{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--soluk);margin:var(--s2) 0 var(--s1)}
+.bilgi svg{vertical-align:-2px;margin-right:4px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -163,7 +180,7 @@ textarea.girdi{min-height:120px;resize:vertical;line-height:1.5}
     <button class="sekme" data-ekran="ara" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Ara</button>
     <button class="sekme" data-ekran="kategoriler"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Kategoriler</button>
     <button class="ekle" id="ekleBtn" aria-label="Yeni kayıt ekle"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="sekme" data-ekran="son"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Son eklenen</button>
+    <button class="sekme" data-ekran="takvim"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Takvim</button>
     <button class="sekme" data-ekran="ayarlar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ayarlar</button>
   </div>
 </nav>
@@ -178,6 +195,7 @@ textarea.girdi{min-height:120px;resize:vertical;line-height:1.5}
 <script src="js/veri.js"></script>
 <!--VERI:BITIS-->
 <script src="js/arama.js"></script>
+<script src="js/takvim.js"></script>
 <script src="js/medya.js"></script>
 <script src="js/uygulama.js"></script>
 </body>

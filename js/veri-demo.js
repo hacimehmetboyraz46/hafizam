@@ -25,11 +25,12 @@
     return new Blob([b.buffer], { type: 'audio/wav' });
   }
   var t = Date.now();
+  function ileri(gun) { var d = new Date(); d.setDate(d.getDate() + gun); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   var KAYIT = [
-    { id: 'k1', baslik: 'Aracın motor yağı', not: 'Castrol Edge 5W-30, 4,5 litre. Yağ filtresi de değişti.', kategori: 'arac', tarih: '2026-03-12', km: 98400, sesYazi: 'sanayide Kemal ustada değiştirdik bir sonraki on bin kilometre sonra', fotolar: [{ id: 'f1', kucuk: url('yag') }], sesler: [{ id: 's1', sure: 42 }], olusturma: t - 9e9, guncelleme: t - 9e9 },
+    { id: 'k1', baslik: 'Aracın motor yağı', not: 'Castrol Edge 5W-30, 4,5 litre. Yağ filtresi de değişti.', kategori: 'arac', tarih: '2026-03-12', km: 98400, sesYazi: 'sanayide Kemal ustada değiştirdik bir sonraki on bin kilometre sonra', fotolar: [{ id: 'f1', kucuk: url('yag') }], sesler: [{ id: 's1', sure: 42 }], hatirlat: { tarih: ileri(18), saat: '09:00' }, olusturma: t - 9e9, guncelleme: t - 9e9 },
     { id: 'k2', baslik: 'Şanzıman yağı', not: 'Mobil ATF 3309, sanayide Ahmet usta.', kategori: 'arac', tarih: '2025-01-03', km: 71200, sesYazi: '', fotolar: [], sesler: [], olusturma: t - 6e10, guncelleme: t - 6e10 },
     { id: 'k3', baslik: 'Lastik ölçüsü', not: '205/55 R16 91V. Kışlık lastikler depoda, sağ rafta.', kategori: 'arac', tarih: '2024-10-20', km: null, sesYazi: '', fotolar: [{ id: 'f2', kucuk: url('lastik') }], sesler: [], olusturma: t - 7e10, guncelleme: t - 7e10 },
-    { id: 'k4', baslik: 'Kombi bakımı', not: 'Demirdöküm Nitromix. Servis: yıllık bakım yapıldı, filtre temizlendi.', kategori: 'ev', tarih: '2026-10-05', km: null, sesYazi: '', fotolar: [{ id: 'f3', kucuk: url('kombi') }], sesler: [], olusturma: t - 6e9, guncelleme: t - 6e9 },
+    { id: 'k4', baslik: 'Kombi bakımı', not: 'Demirdöküm Nitromix. Servis: yıllık bakım yapıldı, filtre temizlendi.', kategori: 'ev', tarih: ileri(-3), km: null, sesYazi: '', fotolar: [{ id: 'f3', kucuk: url('kombi') }], sesler: [], olusturma: t - 6e9, guncelleme: t - 6e9 },
     { id: 'k5', baslik: 'Su sayacı abone no', not: 'Abone numarası 4471 2093. Sayaç merdiven altında.', kategori: 'ev', tarih: '2025-08-14', km: null, sesYazi: '', fotolar: [], sesler: [], olusturma: t - 3e10, guncelleme: t - 3e10 },
     { id: 'k6', baslik: 'Gözlük numarası', not: 'Sağ -1,25  Sol -1,50. Astigmat sol 0,50.', kategori: 'saglik', tarih: '2026-05-22', km: null, sesYazi: '', fotolar: [], sesler: [], olusturma: t - 2e10, guncelleme: t - 2e10 }
   ];

@@ -44,7 +44,7 @@ const assert = require('assert/strict');
     assert.ok(await p.$('#araGirdi'));
 
     // 4. Alt menü
-    for (const [ekran, baslik] of [['kategoriler', 'Kategoriler'], ['son', 'Son eklenen'], ['ayarlar', 'Ayarlar']]) {
+    for (const [ekran, baslik] of [['kategoriler', 'Kategoriler'], ['takvim', 'Takvim'], ['ayarlar', 'Ayarlar']]) {
       await p.click(`.sekme[data-ekran=${ekran}]`);
       assert.equal(await p.textContent('h2.baslik'), baslik);
       if (klasor) await p.screenshot({ path: `${klasor}/${ekran}-${w}.png` });
@@ -64,13 +64,45 @@ const assert = require('assert/strict');
     if (klasor) await p.screenshot({ path: `${klasor}/form-${w}.png` });
     await p.click('#kaydetBtn');
     await p.waitForSelector('#kayitForm', { state: 'detached' });
-    await p.click('.sekme[data-ekran=son]');
-    assert.equal(await p.textContent('.kart h3'), 'Lastik basıncı');
+    // Takvimde bugün seçili, yeni kayıt orada
+    await p.click('.sekme[data-ekran=takvim]');
+    assert.match(await p.textContent('#uyg .bilgi'), /Bugün/);
+    assert.ok((await p.$$eval('.kart h3', k => k.map(x => x.textContent))).includes('Lastik basıncı'));
+    if (klasor) await p.screenshot({ path: `${klasor}/takvim-${w}.png` });
     await p.click('.sekme[data-ekran=ara]');
     await p.click('.cip[data-kat=""]');
     await p.fill('#araGirdi', 'lastiğin basıncı');
     await p.waitForTimeout(300);
     assert.equal(await p.textContent('.kart h3'), 'Lastik basıncı');
+
+    // 5a. Hatırlatma: 1 ay sonra → Google Takvim teklifi, kartta zil, takvimde pembe nokta
+    await p.click('#ekleBtn');
+    await p.fill('#fBaslik', 'Sigorta yenileme');
+    await p.click('[data-fkat=arac]');
+    await p.click('[data-hat="1"]');
+    const hatTarih = await p.inputValue('#fHTarih');
+    assert.match(hatTarih, /^\d{4}-\d{2}-\d{2}$/);
+    await p.click('#kaydetBtn');
+    await p.waitForSelector('#onayTakvim');
+    const link = await p.getAttribute('#onayTakvim', 'href');
+    assert.ok(link.startsWith('https://calendar.google.com/calendar/render?action=TEMPLATE'));
+    assert.ok(link.includes(hatTarih.replace(/-/g, '') + 'T090000'));
+    if (klasor) await p.screenshot({ path: `${klasor}/hatirlat-${w}.png` });
+    await p.click('#onayHayir');
+    await p.click('.sekme[data-ekran=ara]');
+    await p.fill('#araGirdi', '');
+    await p.waitForTimeout(300);
+    assert.match(await p.textContent('.bilgi'), /Yaklaşan hatırlatmalar/);
+    assert.ok((await p.$$eval('.kart h3', k => k.map(x => x.textContent))).includes('Sigorta yenileme'));
+    if (klasor) await p.screenshot({ path: `${klasor}/yaklasan-${w}.png` });
+    await p.click('.sekme[data-ekran=takvim]');
+    await p.click('#tkSonra');
+    await p.click(`.tk-gun[data-gun="${hatTarih}"]`);
+    assert.ok(await p.$(`.tk-gun[data-gun="${hatTarih}"] .zilnokta`));
+    assert.ok((await p.$$eval('.kart h3', k => k.map(x => x.textContent))).includes('Sigorta yenileme'));
+    await p.click('#tkBugun');
+    assert.equal(await p.$('#tkBugun'), null);
+    await p.click('.sekme[data-ekran=ara]');
 
     // 5b. Kaydedilmemiş iş uyarısı (Vazgeç ve telefonun geri tuşu)
     await p.click('#ekleBtn');
@@ -93,7 +125,7 @@ const assert = require('assert/strict');
     // 5c. Sadece "neydi" demek boş arama sayılır
     await p.fill('#araGirdi', 'neydi');
     await p.waitForTimeout(300);
-    assert.equal(await p.textContent('.bilgi'), 'Son kayıtlar');
+    assert.ok((await p.$$eval('.bilgi', b => b.map(x => x.textContent))).includes('Son kayıtlar'));
 
     // 6. Silme
     await p.fill('#araGirdi', 'lastik basıncı');
@@ -110,13 +142,13 @@ const assert = require('assert/strict');
     // 7. Taşma yok, alt menü son kartı örtmüyor
     await p.fill('#araGirdi', '');
     await p.waitForTimeout(300);
-    for (const ekran of ['ara', 'kategoriler', 'son', 'ayarlar']) {
+    for (const ekran of ['ara', 'kategoriler', 'takvim', 'ayarlar']) {
       await p.click(`.sekme[data-ekran=${ekran}]`);
       const tasma = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(tasma <= 0, `${ekran} ${w}px yatay taşma: ${tasma}`);
       await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
       const ortu = await p.evaluate(() => {
-        const son = [...document.querySelectorAll('#uyg > *, #uyg .kart, #uyg .kat, #uyg .ayar, #cikisBtn')].pop();
+        const son = [...document.querySelectorAll('#uyg > *, #uyg .kart, #uyg .kat, #uyg .ayar, #cikisBtn, #uyg .bos')].pop();
         const m = document.querySelector('#altMenu .ic').getBoundingClientRect();
         return son.getBoundingClientRect().bottom - m.top;
       });

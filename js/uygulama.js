@@ -13,6 +13,8 @@
     oynat: '<svg width="14" height="14" viewBox="0 0 24 24" fill="#ff5c8a" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
     foto: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     kamera: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    zil: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff5c8a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>',
+    ileri: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
     yol: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21 9 3M19 21 15 3M12 6v2M12 11v2M12 16v2"/></svg>',
     kat: {
       arac: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>',
@@ -80,7 +82,7 @@
     var h = ust();
     if (durum.ekran === 'ara') h += araEkrani();
     else if (durum.ekran === 'kategoriler') h += katEkrani();
-    else if (durum.ekran === 'son') h += sonEkrani();
+    else if (durum.ekran === 'takvim') h += takvimEkrani();
     else h += ayarEkrani();
     $('#uyg').innerHTML = h;
     $('#avatarBtn').onclick = function () { ekranaGit('ayarlar'); };
@@ -89,6 +91,7 @@
       b.onclick = function () { durum.sorgu = ''; ekranaGit('ara', b.dataset.kat); };
     });
     if (durum.ekran === 'ayarlar') ayarBagla();
+    if (durum.ekran === 'takvim') takvimBagla();
     kartlariBagla();
   }
 
@@ -111,11 +114,16 @@
     if (durum.hata) return '<p class="bilgi"></p><div class="bos"><strong>Kayıtlar açılamadı</strong>' + kac(durum.hata) + ' Kayıtlarınız silinmedi; sayfayı yenileyip tekrar deneyin.</div>';
     if (!durum.kayitlar.length) return '<p class="bilgi"></p><div class="bos"><strong>Henüz kayıt yok</strong>Alttaki + düğmesiyle ilk kaydınızı ekleyin: yağ kodu, lastik ölçüsü, garanti belgesi…</div>';
     var liste = Arama.ara(durum.kayitlar, durum.sorgu, durum.kategori);
+    var yak = '';
+    if (!Arama.kelimeler(durum.sorgu).length && !durum.kategori) {
+      var y = Takvim.yaklasanlar(durum.kayitlar, bugun(), 60).slice(0, 3);
+      if (y.length) yak = '<p class="bilgi">' + I.zil + ' Yaklaşan hatırlatmalar</p><div class="liste">' + y.map(kart).join('') + '</div>';
+    }
     var baslik;
     if (Arama.kelimeler(durum.sorgu).length) baslik = liste.length ? liste.length + ' sonuç bulundu' : '';
     else { baslik = durum.kategori ? KAT_AD[durum.kategori] + ' · ' + liste.length + ' kayıt' : 'Son kayıtlar'; liste = durum.kategori ? liste : liste.slice(0, 12); }
     if (!liste.length) return '<p class="bilgi">Sonuç yok</p><div class="bos"><strong>Bulunamadı</strong>"' + kac(durum.sorgu) + '" ile eşleşen kayıt yok. Başka bir kelimeyle deneyin' + (durum.kategori ? ' ya da "Tümü"ne geçin' : '') + '.</div>';
-    return '<p class="bilgi">' + kac(baslik) + '</p><div class="liste">' + liste.map(kart).join('') + '</div>';
+    return yak + '<p class="bilgi">' + kac(baslik) + '</p><div class="liste">' + liste.map(kart).join('') + '</div>';
   }
 
   function sonuclariCiz() {
@@ -157,6 +165,7 @@
     if ((k.fotolar || []).length > 1) ek.push('<span class="etiket">' + I.foto + k.fotolar.length + ' fotoğraf</span>');
     if (s.length) ek.push('<span class="etiket">' + I.oynat + 'Sesli not ' + sureYaz(s[0].sure) + (s.length > 1 ? ' +' + (s.length - 1) : '') + '</span>');
     if (k.km != null && k.km !== '') ek.push('<span class="etiket">' + I.yol + kmYaz(k.km) + '</span>');
+    if (k.hatirlat && k.hatirlat.tarih) ek.push('<span class="etiket">' + I.zil + kac(hatYaz(k.hatirlat)) + '</span>');
     var ozet = k.not || k.sesYazi || '';
     return '<button class="kart" data-id="' + kac(k.id) + '">' +
       '<div class="kart-ust">' + (f ? '<img class="kucuk" src="' + kac(f.kucuk) + '" alt="">' : '') +
@@ -179,11 +188,65 @@
     }).join('') + '</div>';
   }
 
-  function sonEkrani() {
-    var l = durum.kayitlar.slice().sort(function (a, b) { return (b.olusturma || 0) - (a.olusturma || 0); });
-    if (!durum.yuklendi) return '<h2 class="baslik">Son eklenen</h2><p class="bilgi">Kayıtlar yükleniyor…</p>';
-    if (!l.length) return '<h2 class="baslik">Son eklenen</h2><div class="bos"><strong>Henüz kayıt yok</strong>Alttaki + düğmesiyle ilk kaydınızı ekleyin.</div>';
-    return '<h2 class="baslik">Son eklenen</h2><p class="bilgi">' + l.length + ' kayıt, en yenisi üstte</p><div class="liste">' + l.map(kart).join('') + '</div>';
+  /* ---------- Takvim ---------- */
+  var GUNLER = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'];
+  function takvimDurum() {
+    if (!durum.takvim) { var b = bugun().split('-').map(Number); durum.takvim = { y: b[0], m0: b[1] - 1, secili: bugun() }; }
+    return durum.takvim;
+  }
+  function gunDizini() {
+    var kayit = {}, hat = {};
+    durum.kayitlar.forEach(function (k) {
+      if (k.tarih) (kayit[k.tarih] = kayit[k.tarih] || []).push(k);
+      if (k.hatirlat && k.hatirlat.tarih) (hat[k.hatirlat.tarih] = hat[k.hatirlat.tarih] || []).push(k);
+    });
+    return { kayit: kayit, hat: hat };
+  }
+  function takvimEkrani() {
+    var t = takvimDurum(), d = gunDizini(), bg = bugun();
+    var hucre = Takvim.ayHucreleri(t.y, t.m0).map(function (h) {
+      if (!h.tarih) return '<span></span>';
+      var nk = (d.kayit[h.tarih] || []).length, nh = (d.hat[h.tarih] || []).length;
+      var etiket = tarihYaz(h.tarih) + (nk ? ', ' + nk + ' kayıt' : '') + (nh ? ', ' + nh + ' hatırlatma' : '');
+      return '<button class="tk-gun' + (h.tarih === bg ? ' bugun' : '') + '" data-gun="' + h.tarih + '" aria-pressed="' + (h.tarih === t.secili) + '" aria-label="' + kac(etiket) + '">' +
+        '<span>' + h.gun + '</span><span class="tk-isaret">' + (nk ? '<i class="nokta"></i>' : '') + (nh ? '<i class="zilnokta"></i>' : '') + '</span></button>';
+    }).join('');
+    var hk = d.hat[t.secili] || [], kk = d.kayit[t.secili] || [];
+    var alt = '<p class="bilgi">' + kac(tarihYaz(t.secili)) + (t.secili === bg ? ' · Bugün' : '') + '</p>';
+    if (hk.length) alt += '<p class="tk-alt">' + I.zil + ' Hatırlatmalar</p><div class="liste">' + hk.map(kart).join('') + '</div>';
+    if (kk.length) alt += (hk.length ? '<p class="tk-alt">Bu tarihli kayıtlar</p>' : '') + '<div class="liste">' + kk.map(kart).join('') + '</div>';
+    if (!hk.length && !kk.length) alt += '<div class="bos">Bu gün için kayıt ya da hatırlatma yok.</div>';
+    return '<h2 class="baslik">Takvim</h2><div class="takvim"><div class="tk-ust">' +
+      '<button class="ikondugme" id="tkOnce" aria-label="Önceki ay">' + I.geri + '</button>' +
+      '<b>' + AYLAR[t.m0] + ' ' + t.y + '</b>' +
+      '<button class="ikondugme" id="tkSonra" aria-label="Sonraki ay">' + I.ileri + '</button></div>' +
+      '<div class="tk-izgara tk-bas">' + GUNLER.map(function (g) { return '<span>' + g + '</span>'; }).join('') + '</div>' +
+      '<div class="tk-izgara">' + hucre + '</div>' +
+      (t.secili !== bg || t.y + '-' + String(t.m0 + 1).padStart(2, '0') !== bg.slice(0, 7) ? '<button class="dugme d-cizgi tk-bugun" id="tkBugun">Bugüne dön</button>' : '') +
+      '</div>' + alt;
+  }
+  function takvimBagla() {
+    var t = takvimDurum();
+    function ay(n) { var x = t.y * 12 + t.m0 + n; t.y = Math.floor(x / 12); t.m0 = x % 12; ciz(); }
+    $('#tkOnce').onclick = function () { ay(-1); };
+    $('#tkSonra').onclick = function () { ay(1); };
+    if ($('#tkBugun')) $('#tkBugun').onclick = function () { durum.takvim = null; ciz(); };
+    Array.prototype.forEach.call(document.querySelectorAll('.tk-gun'), function (b) {
+      b.onclick = function () { t.secili = b.dataset.gun; ciz(); var l = $('#uyg .bilgi'); if (l) l.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    });
+  }
+
+  function hatYaz(h) { return tarihYaz(h.tarih) + (h.saat ? ' · ' + h.saat : ''); }
+
+  function takvimeEkleSor(x) {
+    var d = document.createElement('div'); d.id = 'onay';
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = '<div class="pencere"><h3>Hatırlatma kaydedildi</h3><p>' + kac(hatYaz(x.hatirlat)) + ' günü telefonunuzun çalması için Google Takvim\'e ekleyin. Açılan sayfada sadece Kaydet\'e basmanız yeterli.</p>' +
+      '<div class="eylemler"><button class="dugme d-cizgi" id="onayHayir">Sonra</button>' +
+      '<a class="dugme d-gok" id="onayTakvim" target="_blank" rel="noopener" href="' + kac(Takvim.takvimLinki(x.baslik, x.not, x.hatirlat.tarih, x.hatirlat.saat)) + '" style="text-decoration:none">Takvime ekle</a></div></div>';
+    document.body.appendChild(d);
+    $('#onayHayir', d).onclick = function () { d.remove(); };
+    $('#onayTakvim', d).onclick = function () { setTimeout(function () { d.remove(); }, 300); };
   }
 
   function ayarEkrani() {
@@ -297,6 +360,8 @@
       (k.not ? '<p class="not">' + kac(k.not) + '</p>' : '') +
       (f.length ? '<div class="galeri">' + f.map(function (x) { return '<img data-foto="' + kac(x.id) + '" src="' + kac(x.kucuk) + '" alt="Kayıt fotoğrafı">'; }).join('') + '</div>' : '') +
       (s.length ? '<div class="sesler">' + s.map(function (x, i) { return '<button class="ekses" data-ses="' + kac(x.id) + '" style="border:0;text-align:left;min-height:52px">' + I.oynat + '<span>Sesli not ' + (s.length > 1 ? (i + 1) + ' ' : '') + '· ' + sureYaz(x.sure) + '</span><b style="color:#8fd3ff;font-size:14px;padding-right:8px">Dinle</b></button>'; }).join('') + '</div>' : '') +
+      (k.hatirlat && k.hatirlat.tarih ? '<div class="kutu"><div class="ust-yazi">' + I.zil + ' Hatırlatma</div><b style="font-size:19px">' + kac(hatYaz(k.hatirlat)) + '</b>' +
+        '<a class="dugme d-gok d-tam" style="margin-top:12px;text-decoration:none" target="_blank" rel="noopener" href="' + kac(Takvim.takvimLinki(k.baslik, k.not, k.hatirlat.tarih, k.hatirlat.saat)) + '">Google Takvim\'e ekle</a></div>' : '') +
       (k.sesYazi ? '<div class="kutu"><div class="ust-yazi">Sesli notun yazısı</div>' + kac(k.sesYazi) + '</div>' : '') +
       '<button class="dugme d-cizgi d-tam" data-sil style="color:#ff8fb0;border-color:#5a3350">Bu kaydı sil</button></div>';
     $('[data-geri]', el).onclick = function () { katmanKapat(el); };
@@ -334,7 +399,12 @@
   function formAc(eski) {
     var k = eski ? JSON.parse(JSON.stringify(eski)) : { baslik: '', not: '', kategori: durum.kategori || 'arac', tarih: bugun(), km: null, sesYazi: '', fotolar: [], sesler: [] };
     var yeniFoto = [], yeniSes = [], silinecek = [], kaydedici = null, sayacZaman = null, dikteDur = null, kaydediliyor = false, isleniyor = 0;
-    var ilk = JSON.stringify([k.baslik, k.not, k.kategori, k.tarih, k.km]);
+    var ilk = JSON.stringify([k.baslik, k.not, k.kategori, k.tarih, k.km]), ilkHat = JSON.stringify(k.hatirlat || null);
+    function hatDeger() {
+      if ($('#hatAlan', el).hidden) return null;
+      var t = $('#fHTarih', el).value;
+      return t ? { tarih: t, saat: $('#fHSaat', el).value || '09:00' } : null;
+    }
     var el = document.createElement('section'); el.className = 'katman';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', eski ? 'Kaydı düzenle' : 'Yeni kayıt');
     el.innerHTML = '<div class="ic"><div class="kbaslik"><button class="ikondugme" data-kapat aria-label="Kapat">' + I.x + '</button><h2>' + (eski ? 'Kaydı düzenle' : 'Yeni kayıt') + '</h2></div>' +
@@ -346,6 +416,12 @@
       '<button type="button" class="mik" id="fDikte" aria-label="Notu sesle yaz" style="color:#fff">' + I.mik + '</button></div></div>' +
       '<div class="yanyana"><div class="alan"><label for="fTarih">Tarih</label><input class="girdi" type="date" id="fTarih" value="' + kac(k.tarih || '') + '"></div>' +
       '<div class="alan" id="kmAlan"><label for="fKm">Kilometre</label><input class="girdi" id="fKm" inputmode="numeric" placeholder="98400" value="' + (k.km != null ? kac(k.km) : '') + '"></div></div>' +
+      '<div class="alan"><span class="etk" id="fHEtk">Hatırlat</span><div class="cipler" role="group" aria-labelledby="fHEtk" style="margin-top:0">' +
+      [['', 'Yok'], ['1', '1 ay sonra'], ['6', '6 ay sonra'], ['12', '1 yıl sonra'], ['ozel', 'Tarih seç']].map(function (c) {
+        return '<button type="button" class="cip" data-hat="' + c[0] + '" aria-pressed="' + ((k.hatirlat ? 'ozel' : '') === c[0]) + '">' + c[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="yanyana" id="hatAlan"' + (k.hatirlat ? '' : ' hidden') + ' style="margin-top:12px"><div class="alan" style="margin:0"><label for="fHTarih">Hatırlatma günü</label><input class="girdi" type="date" id="fHTarih" value="' + kac(k.hatirlat ? k.hatirlat.tarih : '') + '"></div>' +
+      '<div class="alan" style="margin:0"><label for="fHSaat">Saat</label><input class="girdi" type="time" id="fHSaat" value="' + kac(k.hatirlat ? k.hatirlat.saat : '09:00') + '"></div></div></div>' +
       '<div class="alan"><span class="etk">Fotoğraflar</span><div class="ekler" id="fotoListe"></div>' +
       '<label class="dugme d-cizgi" style="margin-top:6px">' + I.kamera + 'Fotoğraf ekle<input type="file" accept="image/*" multiple id="fFoto" class="gizli"></label></div>' +
       '<div class="alan"><span class="etk">Sesli notlar</span><div class="ekler" id="sesListe"></div><div id="kayitAlan"></div>' +
@@ -357,6 +433,7 @@
     function kirli() {
       if (kaydediliyor) return false;
       if (yeniFoto.length || yeniSes.length || silinecek.length || kaydedici || isleniyor) return true;
+      if (JSON.stringify(hatDeger()) !== ilkHat) return true;
       var km = $('#fKm', el).value.replace(/[^\d]/g, '');
       return JSON.stringify([$('#fBaslik', el).value.trim(), $('#fNot', el).value.trim(), k.kategori, $('#fTarih', el).value || k.tarih, k.kategori === 'arac' && km ? Number(km) : (k.kategori === 'arac' ? null : k.km)]) !== ilk;
     }
@@ -365,6 +442,15 @@
 
     function kmGoster() { $('#kmAlan', el).style.visibility = k.kategori === 'arac' ? 'visible' : 'hidden'; }
     kmGoster();
+    Array.prototype.forEach.call(el.querySelectorAll('[data-hat]'), function (b) {
+      b.onclick = function () {
+        Array.prototype.forEach.call(el.querySelectorAll('[data-hat]'), function (c) { c.setAttribute('aria-pressed', c === b); });
+        var v = b.dataset.hat, alan = $('#hatAlan', el);
+        alan.hidden = !v;
+        if (v && v !== 'ozel') $('#fHTarih', el).value = Takvim.tarihEkle(bugun(), Number(v));
+        if (v === 'ozel') { if (!$('#fHTarih', el).value) $('#fHTarih', el).value = Takvim.tarihEkle(bugun(), 1); $('#fHTarih', el).focus(); }
+      };
+    });
     Array.prototype.forEach.call(el.querySelectorAll('[data-fkat]'), function (b) {
       b.onclick = function () {
         k.kategori = b.dataset.fkat;
@@ -450,6 +536,7 @@
       x.tarih = $('#fTarih', el).value || bugun();
       var km = $('#fKm', el).value.replace(/[^\d]/g, '');
       x.km = x.kategori === 'arac' && km ? Number(km) : null;
+      x.hatirlat = hatDeger();
       x.sesYazi = [k.sesYazi].concat(yeniSes.map(function (s) { return s.yazi; })).filter(Boolean).join(' ');
       if (!x.baslik) {
         var kaynak = x.not || x.sesYazi;
@@ -467,6 +554,7 @@
         toast((eski ? 'Değişiklikler kaydedildi' : 'Kaydedildi') + (cevrimdisi ? '. İnternet gelince eşitlenecek.' : ''));
         r.sunucu.catch(function (err) { toast(Veri.hataMetni(err)); });
         katmanKapat(el, true);
+        if (x.hatirlat && JSON.stringify(x.hatirlat) !== ilkHat) takvimeEkleSor(x);
       }).catch(function (err) {
         kaydediliyor = false; btn.disabled = false; btn.textContent = 'Kaydet';
         toast(Veri.hataMetni(err));
