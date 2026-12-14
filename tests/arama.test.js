@@ -31,6 +31,11 @@ test('ara: konuşma dili sorgusu', () => {
   assert.equal(ara(k, 'aracımın yağı neydi')[0].baslik, 'Aracın motor yağı');
 });
 
+test('ara: tüm kelimeleri tutanlar varsa yarım eşleşenler gösterilmez', () => {
+  assert.deepEqual(ara(k, 'aracımın yağı neydi').map(x => x.id), ['1', '2']);
+  assert.equal(ara(k, 'lastik garanti').length, 2);
+});
+
 test('ara: aksansız yazım', () => {
   assert.equal(ara(k, 'yag').length, 2);
   assert.equal(ara(k, 'arac yagi')[0].id, '1');

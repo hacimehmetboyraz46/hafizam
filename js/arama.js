@@ -94,6 +94,8 @@
       });
       if (adet) sonuc.push({ k: k, adet: adet, puan: puan });
     });
+    var enCok = sonuc.reduce(function (m, s) { return Math.max(m, s.adet); }, 0);
+    if (enCok >= 2) sonuc = sonuc.filter(function (s) { return s.adet === enCok; });
     sonuc.sort(function (a, b) {
       return (b.adet - a.adet) || (b.puan - a.puan) || tarihSirasi(a.k, b.k);
     });
