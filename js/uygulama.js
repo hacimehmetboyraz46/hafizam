@@ -189,7 +189,7 @@
     return '<h2 class="baslik">Ayarlar</h2>' +
       '<div class="ayar"><h3>' + kac(u.ad || 'Hesabım') + '</h3><p>' + kac(u.eposta || '') + '</p>' +
       '<div class="sayilar"><div><b>' + k.length + '</b><span>kayıt</span></div><div><b>' + foto + '</b><span>fotoğraf</span></div><div><b>' + ses + '</b><span>sesli not</span></div></div></div>' +
-      '<div class="ayar"><h3>Yedek</h3><p>Tüm kayıtların yazılarını bir dosya olarak indirir. Fotoğraf ve sesler hesabınızda güvende kalır.</p><button class="dugme d-cizgi" id="yedekBtn">Yedeği indir</button></div>' +
+      (Veri.demo ? '' : '<div class="ayar"><h3>Yedek</h3><p>Tüm kayıtların yazılarını bir dosya olarak indirir. Fotoğraf ve sesler hesabınızda güvende kalır.</p><button class="dugme d-cizgi" id="yedekBtn">Yedeği indir</button></div>') +
       '<div class="ayar"><h3>Telefona yükle</h3><p>Chrome menüsünden (⋮) "Ana ekrana ekle"ye dokunun. Hafızam uygulama gibi açılır.</p></div>' +
       (Veri.demo ? '<div class="ayar"><h3>Önizleme</h3><p>Bu bir önizlemedir: deneme kayıtları gösterilir, değişiklikler saklanmaz. Mikrofon önizlemede çalışmayabilir.</p></div>' : '') +
       '<button class="dugme d-pembe d-tam" id="cikisBtn">Çıkış yap</button>';
@@ -197,7 +197,7 @@
 
   function ayarBagla() {
     $('#cikisBtn').onclick = function () { onayIste('Çıkış yapılsın mı?', 'Kayıtlarınız silinmez, tekrar girişte yine burada olur.', 'Çıkış yap', function () { Veri.cikisYap(); }); };
-    $('#yedekBtn').onclick = function () {
+    if ($('#yedekBtn')) $('#yedekBtn').onclick = function () {
       var veri = durum.kayitlar.map(function (k) {
         return { baslik: k.baslik, not: k.not, kategori: KAT_AD[k.kategori], tarih: k.tarih, km: k.km, sesliNotYazisi: k.sesYazi, fotografSayisi: (k.fotolar || []).length, sesliNotSayisi: (k.sesler || []).length };
       });
