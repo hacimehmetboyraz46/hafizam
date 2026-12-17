@@ -520,11 +520,11 @@
     el.innerHTML = '<div class="ic"><div class="kbaslik"><button class="ikondugme" data-kapat aria-label="Kapat">' + I.x + '</button><h2>' + (eski ? 'Kaydı düzenle' : 'Yeni kayıt') + '</h2></div>' +
       '<form id="kayitForm" novalidate>' +
       '<div class="alan"><label for="fBaslik">Ne kaydediyorsun?</label><input class="girdi" id="fBaslik" maxlength="120" placeholder="Örn: Aracın motor yağı" value="' + kac(k.baslik) + '"></div>' +
+      '<div class="alan"><label for="fNot">Açıklama / not</label><div class="dikte"><textarea class="girdi" id="fNot" placeholder="Örn: Castrol Edge 5W-30, 4,5 litre">' + kac(k.not) + '</textarea>' +
+      '<button type="button" class="mik" id="fDikte" aria-label="Notu sesle yaz" style="color:#fff">' + I.mik + '</button></div></div>' +
       '<div class="alan"><span class="etk" id="fKatEtk">Kategori</span><div class="cipler" role="group" aria-labelledby="fKatEtk" style="margin-top:0">' +
       KAT.map(function (c) { return '<button type="button" class="cip" data-fkat="' + c.id + '" aria-pressed="' + (k.kategori === c.id) + '">' + kac(c.ad) + '</button>'; }).join('') +
       '<button type="button" class="cip cip-yeni" id="fKatYeni">+ Yeni</button></div></div>' +
-      '<div class="alan"><label for="fNot">Not</label><div class="dikte"><textarea class="girdi" id="fNot" placeholder="Örn: Castrol Edge 5W-30, 4,5 litre">' + kac(k.not) + '</textarea>' +
-      '<button type="button" class="mik" id="fDikte" aria-label="Notu sesle yaz" style="color:#fff">' + I.mik + '</button></div></div>' +
       '<div class="yanyana"><div class="alan"><label for="fTarih">Tarih</label><input class="girdi" type="date" id="fTarih" value="' + kac(k.tarih || '') + '"></div>' +
       '<div class="alan" id="kmAlan"><label for="fKm">Kilometre</label><input class="girdi" id="fKm" inputmode="numeric" placeholder="98400" value="' + (k.km != null ? kac(k.km) : '') + '"></div></div>' +
       '<div class="alan"><span class="etk" id="fHEtk">Hatırlat</span><div class="cipler" role="group" aria-labelledby="fHEtk" style="margin-top:0">' +
